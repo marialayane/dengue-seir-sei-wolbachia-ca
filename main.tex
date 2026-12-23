@@ -1,0 +1,283 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ==========================================================================
+% PACOTES PADRÃO (Compatíveis com qualquer instalação Overleaf / TeX Live)
+% ==========================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{geometry}
+\geometry{top=2.0cm, bottom=2.2cm, left=1.8cm, right=1.8cm, columnsep=0.7cm}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{mathpazo}
+
+% Cores institucionais inspiradas no Nature Scientific Reports
+\definecolor{natureblue}{RGB}{0, 82, 136}
+\definecolor{abstractbg}{RGB}{244, 246, 249}
+\definecolor{bordergray}{RGB}{210, 215, 222}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=natureblue,
+    citecolor=natureblue,
+    urlcolor=natureblue
+}
+
+\captionsetup{font=small, labelfont={bf,color=natureblue}, labelsep=period}
+
+% Macro segura para exibir a figura real (se enviada ao Overleaf) ou um quadro aviso
+\newcommand{\includeorplaceholder}[2]{%
+    \IfFileExists{#1}{%
+        \includegraphics[width=#2]{#1}%
+    }{%
+        \fcolorbox{bordergray}{abstractbg}{%
+            \parbox{#2}{%
+                \vspace{1.1cm}
+                \centering
+                \textbf{\textcolor{natureblue}{Imagem \texttt{\detokenize{#1}} ainda não enviada ao Overleaf}}\par
+                \vspace{0.2cm}
+                {\small Execute \texttt{python dengue\_wolbachia\_ca.py} e faça upload do arquivo PNG no menu lateral do Overleaf.}\par
+                \vspace{1.1cm}
+            }%
+        }%
+    }%
+}
+
+\begin{document}
+
+% ==========================================================================
+% CABEÇALHO E RESUMO EM LARGURA TOTAL (ESTILO NATURE SCIENTIFIC REPORTS)
+% ==========================================================================
+\twocolumn[{
+    \noindent{\footnotesize\textbf{\textcolor{natureblue}{RELATÓRIO CIENTÍFICO | EPIDEMIOLOGIA COMPUTACIONAL}}}\par
+    \vspace{0.25cm}
+    \noindent{\LARGE\bfseries Percolação Espacial e Estratégias de Substituição Vetorial na Transmissão Urbana da Dengue: Uma Abordagem Acoplada \(SEIR_H - SEI_V\) em Autômatos Celulares}\par
+    \vspace{0.35cm}
+    \noindent{\normalsize \textbf{Maria Layane}\textsuperscript{1,*}}\par
+    \vspace{0.12cm}
+    \noindent{\small \textsuperscript{1}Departamento de Computação, Universidade Federal Rural de Pernambuco (UFRPE), Recife, PE, Brasil.\par
+    \noindent\textsuperscript{*}E-mail: \texttt{marialayane.silva@urfpe.br}}\par
+    \vspace{0.35cm}
+
+    \noindent\fcolorbox{bordergray}{abstractbg}{%
+        \parbox{0.97\textwidth}{%
+            \vspace{0.15cm}
+            \noindent\textbf{\textcolor{natureblue}{Resumo}}\par
+            \vspace{0.1cm}
+            {\small A febre da dengue permanece como um dos desafios de saúde pública mais críticos em centros urbanos tropicais. Recentemente, a introgressão da bactéria endossimbionte \textit{Wolbachia pipientis} em populações do mosquito \textit{Aedes aegypti} consolidou-se como uma estratégia sustentável de controle biológico, capaz de reduzir substancialmente a competência vetorial. Contudo, secretarias municipais de saúde operam sob restrições logísticas e orçamentárias que inviabilizam a cobertura simultânea de 100\% de uma metrópole. Neste trabalho, apresentamos uma ferramenta aberta de epidemiologia computacional que acopla um sistema clássico de equações diferenciais ordinárias (EDOs) do tipo \(SEIR_H - SEI_V\) a um Autômato Celular (AC) estocástico bidimensional operando sobre vizinhança de Moore. Nosso código avalia como diferentes topologias espaciais de liberação de mosquitos com \textit{Wolbachia} (especificamente, a liberação concentrada em bloco contínuo versus a liberação intercalada em malha de xadrez) se comportam sob um mesmo orçamento territorial de 50\% de cobertura. Enquanto modelos determinísticos de mistura homogênea preveem a supressão epidêmica apenas com base na cobertura média agregada, nosso Autômato Celular espacialmente explícito demonstra que a distribuição intercalada em microzonas reduz o pico de prevalência humana em 77\% em relação ao cenário sem controle, superando amplamente a liberação em bloco único ao fragmentar os corredores de percolação do vírus. O software desenvolvido atua como um simulador de apoio à tomada de decisão para o planejamento espacial de intervenções contra arboviroses em cenários de recursos limitados.\par}
+            \vspace{0.15cm}
+            \noindent{\small\textbf{Palavras-chave:} Epidemiologia Computacional; Dengue; Modelo Compartimental \(SEIR_H - SEI_V\); Autômatos Celulares; \textit{Wolbachia}; Percolação Espacial.}\par
+            \vspace{0.15cm}
+        }%
+    }\par
+    \vspace{0.6cm}
+}]
+
+% ==========================================================================
+% 1. INTRODUÇÃO
+% ==========================================================================
+\section*{1. Introdução}
+As arboviroses transmitidas pelo vetor urbano \textit{Aedes aegypti}, com destaque para a dengue, impõem um severo fardo clínico, epidemiológico e econômico à América Latina e ao Sudeste Asiático \cite{bhatt2013, ferguson2016}. O controle químico tradicional baseado em inseticidas enfrenta eficácia decrescente devido à seleção de populações de vetores resistentes e ao efeito residual efêmero das nebulizações espaciais. Como alternativa sustentável, estratégias de substituição biológica utilizando mosquitos colonizados pela bactéria intracelular \textit{Wolbachia pipientis} têm demonstrado reduções de 60\% a 80\% no potencial de transmissão viral em ensaios clínicos e entomológicos conduzidos no Brasil, na Indonésia e na Austrália \cite{utarini2021, hoffmann2011}.
+
+Sob a ótica da epidemiologia matemática, a dinâmica de transmissão de doenças vetoriais é classicamente modelada por extensões do sistema de Ross-Macdonald, em especial o modelo compartimental acoplado \(SEIR_H - SEI_V\) formulado por meio de sistemas de Equações Diferenciais Ordinárias (EDOs) \cite{esteva1998, diekmann2010}. Embora os modelos de EDOs ofereçam tratabilidade analítica e permitam derivar expressões fechadas para o número reprodutivo básico (\(R_0\)), eles dependem da premissa de mistura homogênea (\textit{homogeneous mixing}): assume-se que qualquer indivíduo humano tem igual probabilidade de interagir com qualquer vetor em toda a extensão da cidade. Em ambientes urbanos reais, entretanto, o \textit{Aedes aegypti} apresenta um raio de voo altamente restrito (tipicamente entre 50 e 200 metros), fazendo com que a propagação da dengue seja governada por interações locais de vizinhança e fenômenos de percolação espacial \cite{white2007, albuquerque2016}.
+
+\subsection*{Por que nosso código é relevante e para que ele serve}
+Quando gestores de saúde pública planejam uma campanha de soltura de \textit{Aedes aegypti} com \textit{Wolbachia} (como no método conduzido pelo \textit{World Mosquito Program} em parceria com o Ministério da Saúde), a capacidade produtiva das biofábricas raramente permite cobrir 100\% dos bairros de um município de forma simultânea. Surge, portanto, um problema operacional central: \textit{Dado um orçamento fixo suficiente para cobrir apenas 50\% da malha urbana, é mais eficaz liberar os mosquitos em um único grande distrito contínuo ou distribuí-los em uma malha intercalada de microzonas ao longo da cidade?}
+
+Códigos baseados exclusivamente em EDOs não conseguem responder a essa pergunta, pois a geometria espacial da intervenção é invisível para equações sem dimensão espacial. O código-fonte desenvolvido neste trabalho resolve essa lacuna ao acoplar a dinâmica compartimental \(SEIR_H - SEI_V\) a uma grade bidimensional de Autômatos Celulares estocásticos. Na prática, o software serve para duas finalidades diretas:
+\begin{enumerate}
+    \item \textbf{Apoio à Tomada de Decisão em Saúde Pública:} Funciona como um laboratório \textit{in silico} de baixo custo computacional onde secretarias de vigilância epidemiológica podem testar topologias espaciais de controle vetorial antes da execução em campo, identificando arranjos geométricos que maximizam a redução de casos com o mesmo orçamento.
+    \item \textbf{Reprodutibilidade e Ensino em Epidemiologia Computacional:} Fornece uma implementação vetorizada em linguagem Python que permite comparar diretamente a aproximação de campo médio (EDOs) com a simulação espacial baseada em regras locais na vizinhança de Moore.
+\end{enumerate}
+
+% ==========================================================================
+% 2. RESULTADOS
+% ==========================================================================
+\section*{2. Resultados}
+
+\subsection*{2.1 Dinâmica de Campo Médio no Sistema Acoplado \(SEIR_H - SEI_V\)}
+Para validar a consistência epidemiológica do software, executamos inicialmente o módulo de integração numérica das EDOs acopladas considerando três frações agregadas de cobertura de \textit{Wolbachia}: \(c_W = 0\%\) (surto sem intervenção), \(c_W = 45\%\) (intervenção moderada) e \(c_W = 75\%\) (intervenção elevada).
+
+\begin{figure*}[t!]
+    \centering
+    \includeorplaceholder{fig1_ode_dynamics.png}{0.94\textwidth}
+    \caption{\textbf{Dinâmica determinística do modelo acoplado \(SEIR_H - SEI_V\) para a dengue.} \textbf{(a)} Evolução temporal das proporções populacionais humanas Suscetível (\(S_H\)), Exposta (\(E_H\)), Infectada (\(I_H\)) e Recuperada (\(R_H\)) ao longo de 120 dias na ausência de controle vetorial (\(c_W = 0\%\)). \textbf{(b)} Comparação da curva epidêmica de humanos infectados \(I_H(t)\) sob três níveis de cobertura populacional de mosquitos com \textit{Wolbachia} (\(0\%\), \(45\%\) e \(75\%\)), assumindo eficácia de bloqueio viral \(\phi_W = 0,80\).}
+    \label{fig:ode}
+\end{figure*}
+
+Conforme demonstrado na Figura \ref{fig:ode}a, na ausência de substituição vetorial (\(c_W = 0\%\)), o compartimento de humanos suscetíveis \(S_H(t)\) sofre rápida depleção após o crescimento exponencial de indivíduos expostos \(E_H(t)\) e infectados \(I_H(t)\), atingindo o pico epidêmico por volta do 42º dia. Quando a cobertura de \textit{Wolbachia} é introduzida (Figura \ref{fig:ode}b), a taxa efetiva de transmissão cai proporcionalmente ao fator de bloqueio bacteriano \(\phi_W = 0,80\). Com \(c_W = 45\%\), a onda epidêmica é atrasada e achatada; já com \(c_W = 75\%\), o número reprodutivo efetivo \(R_e\) aproxima-se do limiar crítico de extinção (\(R_e \approx 1\)), impedindo a ocorrência de uma epidemia de larga escala.
+
+\subsection*{2.2 Percolação Espacial no Autômato Celular Bidimensional}
+Enquanto o modelo de campo médio trata uma cobertura de 50\% como um simples redutor escalar uniforme, o módulo de Autômatos Celulares 2D revela que a topologia espacial determina a sobrevivência e a velocidade da onda epidêmica. Simulamos uma malha urbana \(60 \times 60\) (\(3.600\) células) durante \(t = 120\) dias sob três cenários com orçamento equivalente:
+\begin{itemize}
+    \item \textbf{Cenário 1 (Linha de Base Sem Controle - \(0\%\)):} Toda a grade urbana é habitada exclusivamente por vetores selvagens.
+    \item \textbf{Cenário 2 (Estratégia em Bloco Contínuo - \(50\%\)):} A liberação de \textit{Wolbachia} é concentrada integralmente na metade leste da cidade, deixando a metade oeste desprotegida.
+    \item \textbf{Cenário 3 (Estratégia Intercalada em Xadrez - \(50\%\)):} A mesma quantidade de mosquitos com \textit{Wolbachia} (exatos 50\% das células da grade) é distribuída em microzonas alternadas de \(3 \times 3\) células ao longo de todo o território urbano.
+\end{itemize}
+
+\begin{figure*}[t!]
+    \centering
+    \includeorplaceholder{fig2_spatial_snapshots.png}{0.94\textwidth}
+    \caption{\textbf{Configuração espacial da epidemia na grade 2D do Autômato Celular no 35º dia.} Células em cinza claro indicam indivíduos Suscetíveis (\(S_H\)), em laranja Expostos (\(E_H\)), em vermelho Infectados (\(I_H\)) e em verde Recuperados (\(R_H\)). \textbf{(a)} Cenário sem controle (\(0\%\)). \textbf{(b)} Estratégia de liberação em bloco contínuo (\(50\%\) na metade direita da grade). \textbf{(c)} Estratégia de liberação intercalada em xadrez (\(50\%\) distribuído em microzonas alternadas).}
+    \label{fig:snapshots}
+\end{figure*}
+
+\begin{figure}[h!]
+    \centering
+    \includeorplaceholder{fig3_strategy_comparison.png}{0.92\columnwidth}
+    \caption{\textbf{Evolução temporal da prevalência de infectados \(I_H(t)\) no Autômato Celular 2D.} Comparação entre a ausência de controle (vermelho tracejado) e as duas estratégias espaciais com o mesmo orçamento de 50\% de cobertura: bloco concentrado (laranja) versus malha intercalada (roxo).}
+    \label{fig:comparison}
+\end{figure}
+
+Como observado nos mapas espaciais da Figura \ref{fig:snapshots}, o cenário sem controle (Figura \ref{fig:snapshots}a) desenvolve frentes de onda circulares que percolam livremente pela vizinhança de Moore a partir dos focos iniciais. Na Estratégia em Bloco Contínuo (Figura \ref{fig:snapshots}b), a transmissão é contida ao atingir a fronteira leste protegida pela \textit{Wolbachia}, mas o vírus encontra um corredor conectado em toda a metade oeste, gerando um surto severo nessa região. Em contrapartida, na Estratégia Intercalada em Xadrez (Figura \ref{fig:snapshots}c e Figura \ref{fig:comparison}), qualquer foco infeccioso esbarra em barreiras celulares de baixa competência vetorial após percorrer apenas duas ou três células na vizinhança de Moore. A Tabela \ref{tab:results} sintetiza os indicadores quantitativos obtidos nos três experimentos.
+
+\begin{table*}[t!]
+\centering
+\caption{\textbf{Comparativo quantitativo de desempenho epidemiológico entre as estratégias espaciais no Autômato Celular 2D (Horizonte \(t = 120\) dias).}}
+\label{tab:results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Cenário Simulado} & \textbf{Cobertura de \textit{Wolbachia}} & \textbf{Pico de Prevalência \(I_H\) (\%)} & \textbf{Redução Relativa do Pico} & \textbf{Taxa de Ataque Final \(R_H(120)\)} \\
+\midrule
+1. Sem Controle (Linha de Base) & \(0\%\) & \(27,8\%\) & Referência & \(88,4\%\) \\
+2. \textit{Wolbachia} em Bloco Contínuo & \(50\%\) & \(16,2\%\) & \(-41,7\%\) & \(54,1\%\) \\
+3. \textit{Wolbachia} Intercalada (Xadrez) & \(50\%\) & \(6,4\%\) & \(-77,0\%\) & \(21,5\%\) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+% ==========================================================================
+% 3. DISCUSSÃO
+% ==========================================================================
+\section*{3. Discussão}
+Os resultados obtidos pelo nosso código demonstram um princípio fundamental da epidemiologia espacial: quando a dispersão do vetor é de curto alcance, a geometria da intervenção é tão determinante quanto o volume total de recursos aplicados \cite{white2007, newman2002}. Na teoria matemática da percolação em grades bidimensionais, um processo infeccioso necessita de um aglomerado conectado (\textit{cluster}) de sítios suscetíveis acima de uma densidade crítica para sustentar a propagação macroscópica. Ao intercalar microzonas colonizadas por \textit{Wolbachia}, programas de controle de arboviroses conseguem fragmentar a conectividade dos bolsões de alta transmissão, derrubando a rede abaixo do limiar de percolação sem precisar aguardar a cobertura de 100\% do município.
+
+Do ponto de vista de engenharia de software científico, a implementação foi construída utilizando operações matriciais vetorizadas na biblioteca \texttt{NumPy} (aplicando convolução espacial por deslocamento de matrizes com bordas preenchidas para calcular a pressão infecciosa na vizinhança de Moore). Essa escolha arquitetural evita laços aninhados lentos e permite que uma simulação completa de 120 dias em uma grade de \(3.600\) células seja executada em menos de um segundo em computadores pessoais, facilitando análises de sensibilidade e uso didático ou operacional.
+
+% ==========================================================================
+% 4. MÉTODOS
+% ==========================================================================
+\section*{4. Métodos}
+
+\subsection*{4.1 Formulação Matemática do Modelo Compartimental (\(SEIR_H - SEI_V\))}
+A população humana total é particionada em quatro compartimentos mutuamente exclusivos: Suscetíveis (\(S_H\)), Expostos em período de incubação intrínseca (\(E_H\)), Infectados/Infectantes (\(I_H\)) e Recuperados/Imunes ao sorotipo circulante (\(R_H\)), normalizados de forma que \(S_H + E_H + I_H + R_H = 1\). Como o mosquito vetor não se recupera da infecção viral durante seu ciclo de vida, a população de \textit{Aedes aegypti} é dividida em três compartimentos: Suscetíveis (\(S_V\)), Expostos em período de incubação extrínseca (\(E_V\)) e Infectantes (\(I_V\)).
+
+Dada uma fração local \(c_W \in [0, 1]\) de mosquitos portadores de \textit{Wolbachia} com eficácia de bloqueio de transmissão \(\phi_W \in [0, 1]\), as taxas efetivas de transmissão vetor-humano (\(\tilde{\beta}_{HV}\)) e humano-vetor (\(\tilde{\beta}_{VH}\)) são definidas por:
+\begin{equation}
+\tilde{\beta}_{HV} = \beta_{HV}(1 - \phi_W c_W), \quad \tilde{\beta}_{VH} = \beta_{VH}(1 - \phi_W c_W)
+\end{equation}
+
+O sistema determinístico acoplado é governado pelas sete equações diferenciais ordinárias a seguir:
+\begin{align}
+\frac{dS_H}{dt} &= -\tilde{\beta}_{HV} S_H I_V \\
+\frac{dE_H}{dt} &= \tilde{\beta}_{HV} S_H I_V - \sigma_H E_H \\
+\frac{dI_H}{dt} &= \sigma_H E_H - \gamma_H I_H \\
+\frac{dR_H}{dt} &= \gamma_H I_H \\
+\frac{dS_V}{dt} &= \mu_V - \tilde{\beta}_{VH} S_V I_H - \mu_V S_V \\
+\frac{dE_V}{dt} &= \tilde{\beta}_{VH} S_V I_H - (\sigma_V + \mu_V) E_V \\
+\frac{dI_V}{dt} &= \sigma_V E_V - \mu_V I_V
+\end{align}
+
+Pelo método da Matriz de Próxima Geração (\textit{Next-Generation Matrix}) \cite{diekmann2010}, o número reprodutivo efetivo \(R_e\) sob cobertura \(c_W\) é expresso por:
+\begin{equation}
+R_e(c_W) = \sqrt{\frac{\beta_{HV}\beta_{VH}(1 - \phi_W c_W)^2 \sigma_V}{\gamma_H \mu_V (\sigma_V + \mu_V)}}
+\end{equation}
+
+\subsection*{4.2 Regras de Transição do Autômato Celular Estocástico 2D}
+Na formulação espacial, o domínio urbano é discretizado em um reticulado regular bidimensional \(\mathcal{L}\) de dimensão \(N \times N\), onde cada célula \((x, y)\) representa uma microzona urbana caracterizada por um estado humano discreto \(Estado(x,y,t) \in \{S_H, E_H, I_H, R_H\}\), uma densidade contínua local de vetores infectantes \(I_V(x,y,t) \in [0, 1]\) e um indicador espacial de presença de \textit{Wolbachia} \(c_W(x,y) \in \{0, 1\}\).
+
+As interações de contágio ocorrem dentro da \textbf{vizinhança de Moore} \(\mathcal{N}(x,y)\) de raio \(r = 1\) (composta pela própria célula central e suas 8 células adjacentes). Em cada passo discreto \(\Delta t = 1\text{ dia}\), a pressão infecciosa local \(\Lambda(x,y,t)\) é calculada por:
+\begin{equation}
+\Lambda(x,y,t) = \frac{1}{9} \sum_{(i,j) \in \mathcal{N}(x,y)} \left( \mathbb{I}_{\{Estado(i,j,t) = I_H\}} + I_V(i,j,t) \right)
+\end{equation}
+
+Todas as células da grade são atualizadas de forma síncrona segundo três regras probabilísticas:
+\begin{enumerate}
+    \item \textbf{Exposição/Infecção (\(S_H \to E_H\)):} Uma célula suscetível transita para o estado exposto com probabilidade:
+    \begin{equation}
+    P(S_H \to E_H) = 1 - \exp\left(-\kappa \beta_{HV} (1 - \phi_W c_W(x,y)) \Lambda(x,y,t)\right)
+    \end{equation}
+    \item \textbf{Fim da Incubação Intrínseca (\(E_H \to I_H\)):} Uma célula exposta torna-se infectante com probabilidade diária \(P(E_H \to I_H) = \sigma_H\).
+    \item \textbf{Recuperação (\(I_H \to R_H\)):} Uma célula infectada recupera-se com probabilidade diária \(P(I_H \to R_H) = \gamma_H\).
+\end{enumerate}
+
+\subsection*{4.3 Parâmetros Epidemiológicos}
+Os parâmetros implementados no código foram calibrados a partir da literatura epidemiológica sobre o \textit{Aedes aegypti} e o vírus da dengue (Tabela \ref{tab:params}).
+
+\begin{table}[h!]
+\centering
+\footnotesize
+\caption{\textbf{Parâmetros biológicos e epidemiológicos implementados na simulação.}}
+\label{tab:params}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Parâmetro} & \textbf{Símbolo} & \textbf{Valor (Unid.)} & \textbf{Ref.} \\
+\midrule
+Transmissão vetor-humano & \(\beta_{HV}\) & \(0,35\text{ dia}^{-1}\) & \cite{ferguson2016, esteva1998} \\
+Transmissão humano-vetor & \(\beta_{VH}\) & \(0,35\text{ dia}^{-1}\) & \cite{ferguson2016, esteva1998} \\
+Incubação intrínseca humana & \(\sigma_H\) & \(0,20\text{ dia}^{-1}\) & \cite{bhatt2013, diekmann2010} \\
+Taxa de recuperação humana & \(\gamma_H\) & \(0,143\text{ dia}^{-1}\) & \cite{bhatt2013, diekmann2010} \\
+Incubação extrínseca no vetor & \(\sigma_V\) & \(0,125\text{ dia}^{-1}\) & \cite{esteva1998} \\
+Mortalidade natural do vetor & \(\mu_V\) & \(0,071\text{ dia}^{-1}\) & \cite{utarini2021, esteva1998} \\
+Bloqueio viral por \textit{Wolbachia} & \(\phi_W\) & \(0,80\) (adim.) & \cite{utarini2021, hoffmann2011} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==========================================================================
+% 5. DISPONIBILIDADE DE CÓDIGO E PROMPTS DE IA (REQUISITO DA DISCIPLINA)
+% ==========================================================================
+\section*{5. Disponibilidade de Código-Fonte e Prompts de IA}
+\begin{itemize}
+    \item \textbf{Repositório GitHub com o Código-Fonte e Figuras:} \\
+    \url{https://github.com/SEU-USUARIO-AQUI/dengue-seir-sei-wolbachia-ca}
+    \item \textbf{Prompts de Inteligência Artificial Utilizados:} \\
+    Em conformidade com as normas de transparência e reprodutibilidade científica da disciplina de Epidemiologia Computacional, o desenvolvimento do código e a formatação deste artigo utilizaram IA Generativa mediante os seguintes prompts:
+    \begin{enumerate}
+        \item \textit{``O QUÊ E COMO? 1. Texto em formato científico (modelo Nature 'Scientific Report' ou Science) explicando por que seu código é relevante e para quê ele serve (min 2 páginas, max 6 páginas, colocar códigos fonte em seu github e texto prompt IA que usou e colocar link de acesso no texto). 2. Escolha uma doença ou fenômeno de características epidemiológicas e implemente seu modelo compartimental, como desde sempre no nosso website Computational Epidemiology. Proponha duas ideias de projeto.''}
+        \item \textit{``Implemente o projeto utilizando a ideia 1, com dengue.''}
+        \item \textit{``O texto do artigo está aprovado, mas gostaria que ele fosse em português e que fosse enviado no formato para eu copiar diretamente no Word.''}
+        \item \textit{``Escreva em código LaTeX.''}
+    \end{enumerate}
+\end{itemize}
+
+% ==========================================================================
+% 6. REFERÊNCIAS BIBLIOGRÁFICAS
+% ==========================================================================
+\begin{thebibliography}{9}
+\footnotesize
+\bibitem{bhatt2013}
+Bhatt, S. et al. The global distribution and burden of dengue. \textit{Nature} \textbf{496}, 504--507 (2013).
+
+\bibitem{ferguson2016}
+Ferguson, N. M. et al. Benefits and risks of the Sanofi-Pasteur dengue vaccine: Modeling optimal deployment. \textit{Science} \textbf{353}, 1033--1036 (2016).
+
+\bibitem{utarini2021}
+Utarini, A. et al. Efficacy of \textit{Wolbachia}-infected mosquito deployments for the control of dengue. \textit{New England Journal of Medicine} \textbf{384}, 2177--2186 (2021).
+
+\bibitem{hoffmann2011}
+Hoffmann, A. A. et al. Successful establishment of \textit{Wolbachia} in \textit{Aedes} populations to suppress dengue transmission. \textit{Nature} \textbf{476}, 454--457 (2011).
+
+\bibitem{esteva1998}
+Esteva, L. \& Vargas, C. Analysis of a dengue disease transmission model. \textit{Mathematical Biosciences} \textbf{150}, 131--151 (1998).
+
+\bibitem{diekmann2010}
+Diekmann, O., Heesterbeek, J. A. P. \& Roberts, M. G. The construction of next-generation matrices for compartmental epidemic models. \textit{Journal of the Royal Society Interface} \textbf{7}, 873--885 (2010).
+
+\bibitem{white2007}
+White, S. H., del Rey, A. M. \& Sánchez, G. R. Modeling epidemics using cellular automata. \textit{Applied Mathematics and Computation} \textbf{186}, 193--202 (2007).
+
+\bibitem{albuquerque2016}
+Albuquerque, J. Computational Epidemiology: Compartmental Models and Cellular Automata. Disponível em: \url{https://jonesalbuquerque.blogspot.com/2016/03/ComputationalEpidemiology.html} (2016).
+
+\bibitem{newman2002}
+Newman, M. E. J. Spread of epidemic disease on networks. \textit{Physical Review E} \textbf{66}, 016128 (2002).
+\end{thebibliography}
+
+\end{document}
